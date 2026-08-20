@@ -1,0 +1,46 @@
+name: Build Windows CLI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish self-contained CLI
+        shell: pwsh
+        run: |
+          dotnet publish .\src\4iInstaller\4iInstaller.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -o .\artifacts\win-x64 `
+            /p:PublishSingleFile=true `
+            /p:IncludeNativeLibrariesForSelfExtract=true `
+            /p:DebugType=None `
+            /p:DebugSymbols=false
+
+      - name: Smoke test CLI
+        shell: pwsh
+        run: |
+          .\artifacts\win-x64\4iinstaller.exe version
+          .\artifacts\win-x64\4iinstaller.exe help
+
+      - name: Upload Windows CLI
+        uses: actions/upload-artifact@v4
+        with:
+          name: 4iInstaller-win-x64
+          path: artifacts/win-x64/4iinstaller.exe
+          if-no-files-found: error
